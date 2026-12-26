@@ -11,58 +11,64 @@ import {
   Keyboard,
 } from "react-native";
 import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function SignUp() {
   const router = useRouter();
 
   const [phoneNumber, setPhoneNumber] = useState("");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+const handleSignUp = async () => {
+  Keyboard.dismiss();
+  setError("");
 
-  const handleSignUp = () => {
-    Keyboard.dismiss();
+  if (!name.trim() || !phoneNumber.trim()) {
+    setError("All fields are required");
+    return;
+  }
 
-    if (
-      name.trim() === "" ||
-      email.trim() === "" ||
-      phoneNumber.trim() === ""
-    ) {
-      setError("All fields are required");
-      return;
-    }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!/^\d{10}$/.test(phoneNumber)) {
+    setError("Enter a valid 10-digit phone number");
+    return;
+  }
 
-    if (!emailRegex.test(email.trim())) {
-      setError("Please enter a valid email address");
-      return;
-    }
+  try {
+    setLoading(true);
 
-    if (!/^\d{10}$/.test(phoneNumber)) {
-      setError("Enter a valid 10-digit phone number");
-      return;
-    }
+    const userData = {
+      name: name.trim(),
+      phoneNumber: phoneNumber.trim(),
+      registeredAt: new Date().toISOString(),
+    };
 
-    setError("");
-
-    Alert.alert(
-      "Success",
-      "Your registration was successful!",
-      [
-        {
-          text: "OK",
-          onPress: () => router.replace("/"),
-        },
-      ]
+    await AsyncStorage.setItem(
+      "userData",
+      JSON.stringify(userData)
     );
-  };
 
+    await AsyncStorage.setItem(
+      "phoneNumber",
+      phoneNumber.trim()
+    );
+
+    // Navigate after successful storage
+    router.replace("/");
+
+  } catch (err) {
+    console.log("Registration error:", err);
+    Alert.alert("Registration Failed", "Unable to save your information.");
+  } finally {
+    setLoading(false);
+  }
+};
   return (
     <View style={styles.mainContainer}>
       <View style={styles.container}>
         <Image
-          source={require("./assets/logo.jpg")}
+          source={require("../../assets/images/logo.jpg")}
           style={styles.logo}
         />
 
@@ -72,8 +78,9 @@ export default function SignUp() {
       </View>
 
       <View style={styles.loginContainer}>
-        {/* Name */}
+        {/* Full Name */}
         <Text style={styles.label}>Full Name</Text>
+
         <TextInput
           style={styles.input}
           placeholder="Enter your full name"
@@ -85,22 +92,9 @@ export default function SignUp() {
           autoCapitalize="words"
         />
 
-        {/* Email */}
-        <Text style={styles.label}>Email Address</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your email"
-          value={email}
-          onChangeText={(value) => {
-            setEmail(value);
-            setError("");
-          }}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-
-        {/* Phone Number */}
+               {/* Phone Number */}
         <Text style={styles.label}>Phone Number</Text>
+
         <TextInput
           style={styles.input}
           placeholder="Enter your phone number"
@@ -122,8 +116,11 @@ export default function SignUp() {
           style={styles.button}
           onPress={handleSignUp}
           activeOpacity={0.8}
+          disabled={loading}
         >
-          <Text style={styles.buttonText}>Create Account</Text>
+          <Text style={styles.buttonText}>
+            {loading ? "Creating Account..." : "Create Account"}
+          </Text>
         </TouchableOpacity>
 
         {/* Login Navigation */}

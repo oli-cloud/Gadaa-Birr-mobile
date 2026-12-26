@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Text,
   View,
@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   ScrollView,
   StatusBar,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
-import BottomNavigation from "../../components/BottomNavigation";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import {
-  Home as HomeIcon,
-  UserRound,
   Bell,
   Eye,
   EyeOff,
@@ -24,17 +25,46 @@ import {
   CreditCard,
   MoreHorizontal,
   Building2,
-  ArrowLeftRight,
 } from "lucide-react-native";
+
+type UserData = {
+  name: string;
+  email: string;
+  phoneNumber: string;
+  registeredAt?: string;
+};
 
 export default function Home() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [showBalance, setShowBalance] = useState(true);
-  const [activeTab, setActiveTab] = useState("Home");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<UserData | null>(null);
 
-  // setIsLoading(true);
+  // Load registered user information
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const storedUser = await AsyncStorage.getItem("userData");
+
+        if (storedUser) {
+          const parsedUser: UserData = JSON.parse(storedUser);
+          setUser(parsedUser);
+        } else {
+          router.replace("/");
+        }
+      } catch (error) {
+        console.log("Error loading user information:", error);
+        router.replace("/");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadUserData();
+  }, []);
+
   // Quick banking services
   const services = [
     { icon: Send, title: "Send Money" },
@@ -72,13 +102,35 @@ export default function Home() {
     },
   ];
 
-  // Bottom navigation
-  const tabs = [
-    { icon: HomeIcon, title: "Home" },
-    { icon: ArrowLeftRight, title: "Transfer" },
-    { icon: ReceiptText, title: "Payments" },
-    { icon: UserRound, title: "Profile" },
-  ];
+  // Loading screen
+  if (isLoading) {
+    return (
+      <View
+        style={[
+          styles.loadingContainer,
+          {
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+          },
+        ]}
+      >
+        <StatusBar
+          backgroundColor="#a90016"
+          barStyle="light-content"
+        />
+
+        <ActivityIndicator size="large" color="#a90016" />
+
+        <Text style={styles.loadingText}>
+          Loading your account...
+        </Text>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <View style={styles.container}>
@@ -89,13 +141,27 @@ export default function Home() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingBottom: Math.max(insets.bottom, 15) + 15,
+          },
+        ]}
       >
         {/* Header */}
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: insets.top + 15,
+            },
+          ]}
+        >
           <View style={styles.headerLeft}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>G</Text>
+              <Text style={styles.avatarText}>
+                {user.name.charAt(0).toUpperCase()}
+              </Text>
             </View>
 
             <View>
@@ -104,7 +170,7 @@ export default function Home() {
               </Text>
 
               <Text style={styles.username}>
-                Gada Bank Customer
+                {user.name}
               </Text>
             </View>
           </View>
@@ -128,6 +194,7 @@ export default function Home() {
 
             <TouchableOpacity
               onPress={() => setShowBalance(!showBalance)}
+              activeOpacity={0.7}
             >
               {showBalance ? (
                 <EyeOff size={21} color="#a90016" />
@@ -145,7 +212,7 @@ export default function Home() {
 
           <View style={styles.accountRow}>
             <Text style={styles.accountNumber}>
-              Account: **** 1234
+              Phone: {user.phoneNumber}
             </Text>
 
             <Text style={styles.accountType}>
@@ -162,6 +229,7 @@ export default function Home() {
 
             <View style={styles.statusContainer}>
               <View style={styles.statusDot} />
+
               <Text style={styles.accountStatus}>
                 Active
               </Text>
@@ -175,7 +243,7 @@ export default function Home() {
             Quick Services
           </Text>
 
-          <TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.7}>
             <Text style={styles.seeAll}>
               See all
             </Text>
@@ -233,7 +301,7 @@ export default function Home() {
             Recent Transactions
           </Text>
 
-          <TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.7}>
             <Text style={styles.seeAll}>
               View all
             </Text>
@@ -287,10 +355,8 @@ export default function Home() {
           })}
         </View>
 
-        <View style={{ height: 20 }} />
+        <View style={{ height: 10 }} />
       </ScrollView>
-
-    
     </View>
   );
 }
@@ -302,15 +368,27 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f6fa",
   },
 
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#f5f6fa",
+  },
+
+  loadingText: {
+    marginTop: 12,
+    color: "#777",
+    fontSize: 14,
+  },
+
   scrollContent: {
-    paddingBottom: 15,
+    paddingBottom: 20,
   },
 
   // Header
   header: {
     backgroundColor: "#a90016",
     paddingHorizontal: 20,
-    paddingTop: 45,
     paddingBottom: 65,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -453,7 +531,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 
-  // Section Headers
+  // Section Header
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -475,7 +553,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  // Services
+  // Quick Services
   servicesCard: {
     marginHorizontal: 18,
     backgroundColor: "#fff",
@@ -597,34 +675,5 @@ const styles = StyleSheet.create({
   separator: {
     height: 1,
     backgroundColor: "#f0f0f0",
-  },
-
-  // Bottom Navigation
-  bottomNav: {
-    height: 68,
-    backgroundColor: "#fff",
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: "#eee",
-    paddingBottom: 5,
-  },
-
-  navItem: {
-    alignItems: "center",
-    justifyContent: "center",
-    flex: 1,
-  },
-
-  navText: {
-    fontSize: 10,
-    color: "#999",
-    marginTop: 4,
-  },
-
-  activeNav: {
-    color: "#a90016",
-    fontWeight: "bold",
   },
 });

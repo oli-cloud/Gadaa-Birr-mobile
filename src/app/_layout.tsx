@@ -1,24 +1,23 @@
-
+import React, { useEffect } from "react";
 import { Stack } from "expo-router";
-import "./global.css";
-    
+import * as SplashScreen from "expo-splash-screen";
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  return (
+  useEffect(() => {
+    async function prepare() {
+      await SplashScreen.hideAsync();
+    }
 
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        animation: "slide_from_right",
-      }}
-    > 
+    prepare();
+  }, []);
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="signUp" />
-      <Stack.Screen name="home" />
-      <Stack.Screen name="transfer" />
-      <Stack.Screen name="profile" />
-      <Stack.Screen name="payments" />
-      
+      <Stack.Screen name="(tabs)" />
     </Stack>
   );
 }

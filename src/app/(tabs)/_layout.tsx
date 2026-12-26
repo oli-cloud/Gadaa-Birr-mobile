@@ -1,46 +1,46 @@
 
+import React from "react";
 import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Home,
-  ArrowLeftRight,
+  Send,
   ReceiptText,
-  UserRound,
+  User,
 } from "lucide-react-native";
 
 const PRIMARY = "#a90016";
-const INACTIVE = "#999999";
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        
         tabBarActiveTintColor: PRIMARY,
-        tabBarInactiveTintColor: INACTIVE,
-
+        tabBarInactiveTintColor: "#999",
         tabBarStyle: {
-          height: 68,
           backgroundColor: "#fff",
+          height: 60 + insets.bottom,
+          paddingTop: 7,
+          paddingBottom: Math.max(insets.bottom, 7),
           borderTopWidth: 1,
           borderTopColor: "#eee",
-          paddingBottom: 5,
-          paddingTop: 7,
+          elevation: 10,
         },
-
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: "600",
         },
-        
       }}
     >
       <Tabs.Screen
         name="home"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => (
-            <Home size={23} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Home color={color} size={size} />
           ),
         }}
       />
@@ -49,8 +49,8 @@ export default function TabLayout() {
         name="transfer"
         options={{
           title: "Transfer",
-          tabBarIcon: ({ color }) => (
-            <ArrowLeftRight size={23} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Send color={color} size={size} />
           ),
         }}
       />
@@ -59,8 +59,8 @@ export default function TabLayout() {
         name="payments"
         options={{
           title: "Payments",
-          tabBarIcon: ({ color }) => (
-            <ReceiptText size={23} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <ReceiptText color={color} size={size} />
           ),
         }}
       />
@@ -69,8 +69,8 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) => (
-            <UserRound size={23} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <User color={color} size={size} />
           ),
         }}
       />

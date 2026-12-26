@@ -38,37 +38,55 @@ export default function App() {
     loadPhoneNumber();
   }, []);
 
-  // Handle Login
-  const handleLogin = async () => {
-    Keyboard.dismiss();
+// Handle Login
+const handleLogin = async () => {
+  Keyboard.dismiss();
+  setError("");
 
-    if (phoneNumber.trim() === "") {
-      setError("Phone number is required");
+  if (phoneNumber.trim() === "") {
+    setError("Phone number is required");
+    return;
+  }
+
+  if (!/^\d{10}$/.test(phoneNumber)) {
+    setError("Enter a valid 10-digit phone number");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    // Retrieve registered user information
+    const storedUser = await AsyncStorage.getItem("userData");
+
+    if (!storedUser) {
+      setError("No registered account found. Please sign up.");
       return;
     }
 
-    setLoading(true);
+    const user = JSON.parse(storedUser);
 
-    try {
-      // Demo login
-      if (phoneNumber === "0912345678") {
+    // Verify registered phone number
+    if (phoneNumber.trim() === user.phoneNumber) {
 
-        // Save phone number locally
-        await AsyncStorage.setItem("phoneNumber", phoneNumber);
+      // Save logged-in phone number
+      await AsyncStorage.setItem("phoneNumber", user.phoneNumber);
 
-        setError("");
-        router.replace("/home");
+      setError("");
 
-      } else {
-        setError("Invalid phone number");
-      }
-    } catch (error) {
-      setError("Unable to save your information");
-      console.log(error);
-    } finally {
-      setLoading(false);
+      router.replace("/home");
+
+    } else {
+      setError("Invalid phone number");
     }
-  };
+
+  } catch (error) {
+    console.log("Login error:", error);
+    setError("Unable to login. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <View style={styles.mainContainer}>
@@ -76,7 +94,7 @@ export default function App() {
 
       <View style={styles.container}>
         <Image
-          source={require("./assets/logo.jpg")}
+          source={require("../../assets/images/logo.jpg")}
           style={styles.logo}
         />
 
